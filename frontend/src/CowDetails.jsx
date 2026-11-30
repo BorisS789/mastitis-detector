@@ -12,27 +12,32 @@ import {
 import { getCowHistory } from "./api";
 
 const METRICS = [
-    { key: "temperature", title: "Температура, °C", color: "#dc2626" },
-    { key: "rumination", title: "Жвачка, мин/сутки", color: "#2563eb" },
-    { key: "activity", title: "Активность, шагов/час", color: "#16a34a" },
+    { key: "temperature", title: "РўРµРјРїРµСЂР°С‚СѓСЂР°, В°C", color: "#dc2626" },
+    { key: "rumination", title: "Р–РІР°С‡РєР°, РјРёРЅ/СЃСѓС‚РєРё", color: "#2563eb" },
+    { key: "activity", title: "РђРєС‚РёРІРЅРѕСЃС‚СЊ, С€Р°РіРѕРІ/С‡Р°СЃ", color: "#16a34a" },
 ];
 
 const average = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 
 export default function CowDetails({ cow, onClose }) {
     const [history, setHistory] = useState([]);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         let cancelled = false;
-        getCowHistory(cow.cow_id, cow.probability).then((h) => {
-            if (!cancelled) setHistory(h);
-        });
+        getCowHistory(cow.cow_id)
+            .then((h) => {
+                if (!cancelled) setHistory(h);
+            })
+            .catch((e) => {
+                if (!cancelled) setError(e.message);
+            });
         return () => {
             cancelled = true;
         };
     }, [cow]);
 
-    // Индивидуальная норма: среднее за первые 3 дня недели
+    // РРЅРґРёРІРёРґСѓР°Р»СЊРЅР°СЏ РЅРѕСЂРјР°: СЃСЂРµРґРЅРµРµ Р·Р° РїРµСЂРІС‹Рµ 3 РґРЅСЏ РЅРµРґРµР»Рё
     const norm = (key) =>
         history.length ? average(history.slice(0, 3).map((d) => d[key])) : 0;
 
@@ -46,23 +51,26 @@ export default function CowDetails({ cow, onClose }) {
         <div className="overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2>Корова {cow.cow_id}</h2>
+                    <h2>РљРѕСЂРѕРІР° {cow.cow_id}</h2>
                     <button className="secondary" onClick={onClose}>
-                        Закрыть
+                        Р—Р°РєСЂС‹С‚СЊ
                     </button>
                 </div>
 
                 <p className="note">
-                    Тестовые данные: настоящая история появится после подключения базы.
+                    Р”Р°РЅРЅС‹Рµ СЃРёРЅС‚РµС‚РёС‡РµСЃРєРёРµ: РЅР°СЃС‚РѕСЏС‰Р°СЏ РёСЃС‚РѕСЂРёСЏ РїРѕСЏРІРёС‚СЃСЏ РїРѕСЃР»Рµ РїРѕРґРєР»СЋС‡РµРЅРёСЏ
+                    Р±Р°Р·С‹.
                 </p>
 
+                {error && <div className="error">{error}</div>}
+
                 <p>
-                    Вероятность мастита: <b>{Math.round(cow.probability * 100)}%</b>
+                    Р’РµСЂРѕСЏС‚РЅРѕСЃС‚СЊ РјР°СЃС‚РёС‚Р°: <b>{Math.round(cow.probability * 100)}%</b>
                 </p>
 
                 {history.length > 0 && (
                     <>
-                        <h3>Отклонение от индивидуальной нормы</h3>
+                        <h3>РћС‚РєР»РѕРЅРµРЅРёРµ РѕС‚ РёРЅРґРёРІРёРґСѓР°Р»СЊРЅРѕР№ РЅРѕСЂРјС‹</h3>
                         <ul className="deviations">
                             {METRICS.map((m) => {
                                 const dev = deviation(m.key);
@@ -91,7 +99,7 @@ export default function CowDetails({ cow, onClose }) {
                                             y={norm(m.key)}
                                             stroke="#9ca3af"
                                             strokeDasharray="5 5"
-                                            label="норма"
+                                            label="РЅРѕСЂРјР°"
                                         />
                                         <Line
                                             type="monotone"
@@ -109,19 +117,3 @@ export default function CowDetails({ cow, onClose }) {
         </div>
     );
 }
-
-const [error, setError] = useState("");
-
-useEffect(() => {
-    let cancelled = false;
-    getCowHistory(cow.cow_id)
-        .then((h) => {
-            if (!cancelled) setHistory(h);
-        })
-        .catch((e) => {
-            if (!cancelled) setError(e.message);
-        });
-    return () => {
-        cancelled = true;
-    };
-}, [cow]);

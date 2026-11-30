@@ -12,9 +12,9 @@ export default function HerdSummary({ results }) {
     const count = (level) => results.filter((r) => r.risk_level === level).length;
 
     const data = [
-        { name: "Высокий", value: count("high"), color: "#dc2626" },
-        { name: "Средний", value: count("medium"), color: "#f59e0b" },
-        { name: "Низкий", value: count("low"), color: "#16a34a" },
+        { name: "Р’С‹СЃРѕРєРёР№", value: count("high"), color: "#dc2626" },
+        { name: "РЎСЂРµРґРЅРёР№", value: count("medium"), color: "#f59e0b" },
+        { name: "РќРёР·РєРёР№", value: count("low"), color: "#16a34a" },
     ];
 
     const avg =
@@ -22,9 +22,9 @@ export default function HerdSummary({ results }) {
 
     return (
         <div className="analytics">
-            <h2>Сводка по стаду</h2>
+            <h2>РЎРІРѕРґРєР° РїРѕ СЃС‚Р°РґСѓ</h2>
             <p>
-                Коров в анализе: <b>{results.length}</b>. Средняя вероятность:{" "}
+                РљРѕСЂРѕРІ РІ Р°РЅР°Р»РёР·Рµ: <b>{results.length}</b>. РЎСЂРµРґРЅСЏСЏ РІРµСЂРѕСЏС‚РЅРѕСЃС‚СЊ:{" "}
                 <b>{Math.round(avg * 100)}%</b>.
             </p>
             <ResponsiveContainer width="100%" height={200}>
@@ -32,7 +32,7 @@ export default function HerdSummary({ results }) {
                     <XAxis dataKey="name" />
                     <YAxis allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="value" name="Коров">
+                    <Bar dataKey="value" name="РљРѕСЂРѕРІ">
                         {data.map((d) => (
                             <Cell key={d.name} fill={d.color} />
                         ))}

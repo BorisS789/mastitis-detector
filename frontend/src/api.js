@@ -13,22 +13,22 @@ export async function predictCsv(file) {
         throw new Error(
             typeof err.detail === "string"
                 ? err.detail
-                : `Îøèáêà ñåðâåðà (${res.status})`
+                : `ÐžÑˆÐ¸Ð±ÐºÐ° ÑÐµÑ€Ð²ÐµÑ€Ð° (${res.status})`
         );
     }
     return res.json();
 }
 
-// ÂÐÅÌÅÍÍÎ: òåñòîâàÿ èñòîðèÿ ïîêàçàòåëåé çà 7 äíåé.
-// Êîãäà áýêåíä ñäåëàåò GET /cows/{id}/history, çàìåíèòü òåëî ôóíêöèè íà:
+// Ð’Ð Ð•ÐœÐ•ÐÐÐž: Ñ‚ÐµÑÑ‚Ð¾Ð²Ð°Ñ Ð¸ÑÑ‚Ð¾Ñ€Ð¸Ñ Ð¿Ð¾ÐºÐ°Ð·Ð°Ñ‚ÐµÐ»ÐµÐ¹ Ð·Ð° 7 Ð´Ð½ÐµÐ¹.
+// ÐšÐ¾Ð³Ð´Ð° Ð±ÑÐºÐµÐ½Ð´ ÑÐ´ÐµÐ»Ð°ÐµÑ‚ GET /cows/{id}/history, Ð·Ð°Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚ÐµÐ»Ð¾ Ñ„ÑƒÐ½ÐºÑ†Ð¸Ð¸ Ð½Ð°:
 //   const res = await fetch(`${API_URL}/cows/${cowId}/history`);
 //   return res.json();
-// Ôîðìàò îòâåòà: [{ date, activity, rumination, temperature }, ...]
+// Ð¤Ð¾Ñ€Ð¼Ð°Ñ‚ Ð¾Ñ‚Ð²ÐµÑ‚Ð°: [{ date, activity, rumination, temperature }, ...]
 export async function getCowHistory(cowId) {
     const res = await fetch(
         `${API_URL}/cows/${encodeURIComponent(cowId)}/history`
     );
-    if (!res.ok) throw new Error(`Íå óäàëîñü çàãðóçèòü èñòîðèþ (${res.status})`);
+    if (!res.ok) throw new Error(`ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð·Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ Ð¸ÑÑ‚Ð¾Ñ€Ð¸ÑŽ (${res.status})`);
     const data = await res.json();
     return data.map((d) => ({
         ...d,
@@ -43,7 +43,7 @@ function round(x, digits) {
     return Number(x.toFixed(digits));
 }
 
-// Ãåíåðàòîð ïñåâäîñëó÷àéíûõ ÷èñåë, ÷òîáû ó îäíîé êîðîâû ãðàôèê íå ìåíÿëñÿ ïðè êàæäîì îòêðûòèè.
+// Ð“ÐµÐ½ÐµÑ€Ð°Ñ‚Ð¾Ñ€ Ð¿ÑÐµÐ²Ð´Ð¾ÑÐ»ÑƒÑ‡Ð°Ð¹Ð½Ñ‹Ñ… Ñ‡Ð¸ÑÐµÐ», Ñ‡Ñ‚Ð¾Ð±Ñ‹ Ñƒ Ð¾Ð´Ð½Ð¾Ð¹ ÐºÐ¾Ñ€Ð¾Ð²Ñ‹ Ð³Ñ€Ð°Ñ„Ð¸Ðº Ð½Ðµ Ð¼ÐµÐ½ÑÐ»ÑÑ Ð¿Ñ€Ð¸ ÐºÐ°Ð¶Ð´Ð¾Ð¼ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚Ð¸Ð¸.
 function seeded(seed) {
     let s = 0;
     for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
