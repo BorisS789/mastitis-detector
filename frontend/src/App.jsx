@@ -1,28 +1,44 @@
 import { useState } from "react";
 import "./App.css";
-import { predictCsv, API_URL } from "./api";
+import { analyze, API_URL } from "./api";
 import CowDetails from "./CowDetails";
 import HerdSummary from "./HerdSummary";
 
 const RISK_LABELS = { high: "Высокий", medium: "Средний", low: "Низкий" };
 
+const SENSORS = [
+    { key: "accelerometer", label: "Акселерометр (активность)" },
+    { key: "rumination", label: "Датчик руминации (жвачка)" },
+    { key: "temperature", label: "Датчик температуры" },
+];
+
 export default function App() {
-    const [file, setFile] = useState(null);
+    const [files, setFiles] = useState({
+        accelerometer: null,
+        rumination: null,
+        temperature: null,
+    });
     const [results, setResults] = useState([]);
+    const [sources, setSources] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [selectedCow, setSelectedCow] = useState(null);
     const [showSummary, setShowSummary] = useState(false);
 
+    const hasFiles = Object.values(files).some(Boolean);
+
     async function handleSubmit() {
-        if (!file) return;
+        if (!hasFiles) return;
         setLoading(true);
         setError("");
         try {
-            setResults(await predictCsv(file));
+            const data = await analyze(files);
+            setResults(data.predictions);
+            setSources(data.sources);
             setShowSummary(false);
         } catch (e) {
             setResults([]);
+            setSources(null);
             setError(
                 e instanceof TypeError
                     ? "Не удалось связаться с сервером. Запущен ли бэкенд на " + API_URL + "?"
@@ -39,23 +55,50 @@ export default function App() {
         <div className="page">
             <h1>Раннее выявление мастита</h1>
             <p className="subtitle">
-                Загрузите CSV с данными датчиков по стаду (колонки: cow_id, activity,
-                rumination, temperature). Система подсказывает, каких коров осмотреть
-                в первую очередь, диагноз ставит ветеринар.
+                Загрузите файлы с датчиков: можно один, два или все три. Система
+                подсказывает, каких коров осмотреть в первую очередь, диагноз ставит
+                ветеринар.
             </p>
 
-            <div className="upload">
-                <input
-                    type="file"
-                    accept=".csv"
-                    onChange={(e) => setFile(e.target.files[0] ?? null)}
-                />
-                <button onClick={handleSubmit} disabled={!file || loading}>
+            <div className="upload-row">
+                <div className="uploads">
+                    {SENSORS.map((s) => (
+                        <label key={s.key} className="upload-field">
+                            <span>{s.label}</span>
+                            <input
+                                type="file"
+                                accept=".csv"
+                                onChange={(e) =>
+                                    setFiles((f) => ({ ...f, [s.key]: e.target.files[0] ?? null }))
+                                }
+                            />
+                        </label>
+                    ))}
+                </div>
+
+                <button onClick={handleSubmit} disabled={!hasFiles || loading}>
                     {loading ? "Анализ..." : "Проанализировать"}
                 </button>
             </div>
 
+            <button onClick={handleSubmit} disabled={!hasFiles || loading}>
+                {loading ? "Анализ..." : "Проанализировать"}
+            </button>
+
             {error && <div className="error">{error}</div>}
+
+            {sources && (
+                <div className="sources">
+                    {SENSORS.map((s) => (
+                        <span
+                            key={s.key}
+                            className={sources[s.key] ? "src ok" : "src missing"}
+                        >
+                            {s.label}: {sources[s.key] ? "загружен" : "не загружен"}
+                        </span>
+                    ))}
+                </div>
+            )}
 
             {results.length > 0 && (
                 <>

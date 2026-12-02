@@ -1,10 +1,13 @@
 export const API_URL = "http://localhost:8000";
 
-export async function predictCsv(file) {
+// files: { accelerometer, rumination, temperature }, each is a File or null
+export async function analyze(files) {
     const formData = new FormData();
-    formData.append("file", file);
+    for (const [name, file] of Object.entries(files)) {
+        if (file) formData.append(name, file);
+    }
 
-    const res = await fetch(`${API_URL}/predict/csv`, {
+    const res = await fetch(`${API_URL}/analyze`, {
         method: "POST",
         body: formData,
     });
@@ -19,11 +22,6 @@ export async function predictCsv(file) {
     return res.json();
 }
 
-// ВРЕМЕННО: тестовая история показателей за 7 дней.
-// Когда бэкенд сделает GET /cows/{id}/history, заменить тело функции на:
-//   const res = await fetch(`${API_URL}/cows/${cowId}/history`);
-//   return res.json();
-// Формат ответа: [{ date, activity, rumination, temperature }, ...]
 export async function getCowHistory(cowId) {
     const res = await fetch(
         `${API_URL}/cows/${encodeURIComponent(cowId)}/history`
@@ -37,18 +35,4 @@ export async function getCowHistory(cowId) {
             month: "2-digit",
         }),
     }));
-}
-
-function round(x, digits) {
-    return Number(x.toFixed(digits));
-}
-
-// Генератор псевдослучайных чисел, чтобы у одной коровы график не менялся при каждом открытии.
-function seeded(seed) {
-    let s = 0;
-    for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
-    return () => {
-        s = (s * 1664525 + 1013904223) >>> 0;
-        return s / 4294967296;
-    };
 }
