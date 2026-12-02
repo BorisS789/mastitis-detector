@@ -148,3 +148,31 @@ button.secondary {
 .chart-block {
     margin-top: 12px;
 }
+
+tr.clickable {
+    cursor: pointer;
+}
+
+    tr.clickable:hover {
+        background: #f3f4f6;
+    }
+
+    tr.clickable:focus {
+        outline: 2px solid #2563eb;
+        outline-offset: -2px;
+    }
+
+body {
+    background: #FFFFFF;
+}
+
+.subtitle {
+    color: #1f2937;
+    font-weight: 700;
+    font-size: 20px;
+}
+
+.norm-caption {
+    font-size: 12px;
+    margin: 0 0 4px;
+}

@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import "./App.css";
 import { predictCsv, API_URL } from "./api";
 import CowDetails from "./CowDetails";
@@ -80,26 +80,25 @@ export default function App() {
                                 <th>Корова</th>
                                 <th>Вероятность</th>
                                 <th>Уровень риска</th>
-                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
                             {results.map((r) => (
-                                <tr key={r.cow_id}>
+                                <tr
+                                    key={r.cow_id}
+                                    className="clickable"
+                                    tabIndex={0}
+                                    onClick={() => setSelectedCow(r)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") setSelectedCow(r);
+                                    }}
+                                >
                                     <td>{r.cow_id}</td>
                                     <td>{Math.round(r.probability * 100)}%</td>
                                     <td>
                                         <span className={`badge ${r.risk_level}`}>
                                             {RISK_LABELS[r.risk_level] ?? r.risk_level}
                                         </span>
-                                    </td>
-                                    <td>
-                                        <button
-                                            className="secondary"
-                                            onClick={() => setSelectedCow(r)}
-                                        >
-                                            Динамика
-                                        </button>
                                     </td>
                                 </tr>
                             ))}
