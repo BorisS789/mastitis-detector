@@ -1,10 +1,8 @@
-"""TEMPORARY in-memory storage of the latest uploaded data.
+"""TEMPORARY in-memory storage: which sensor files were uploaded last time.
 The backend developer replaces this with PostgreSQL."""
-from app.schemas import CowData
 
-latest: dict[str, CowData] = {}
+last_sources = {"accelerometer": False, "rumination": False, "temperature": False}
 
 
-def save_latest(cows: list[CowData]) -> None:
-    for cow in cows:
-        latest[cow.cow_id] = cow
+def set_sources(sources: dict) -> None:
+    last_sources.update(sources)

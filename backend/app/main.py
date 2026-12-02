@@ -6,8 +6,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.history_stub import make_history
 from app.ml.model import predict
-from app.schemas import CowData, Measurement, Prediction, PredictRequest
-from app.store import latest, save_latest
+from app.schemas import (
+    AnalysisResult,
+    CowData,
+    Measurement,
+    Prediction,
+    PredictRequest,
+    Sources,
+)
+from app.store import last_sources, set_sources
+from app.test_data import TEST_COWS
 
 app = FastAPI(title="Mastitis Detector")
 
@@ -20,8 +28,11 @@ app.add_middleware(
 
 
 def ranked(cows: list[CowData]) -> list[Prediction]:
-    save_latest(cows)
     return sorted(predict(cows), key=lambda p: p.probability, reverse=True)
+
+
+async def is_uploaded(f: UploadFile | None) -> bool:
+    return f is not None and len(await f.read()) > 0
 
 
 @app.get("/health")
@@ -44,9 +55,27 @@ async def predict_csv(file: UploadFile):
     return ranked(cows)
 
 
+@app.post("/analyze", response_model=AnalysisResult)
+async def analyze(
+    accelerometer: UploadFile | None = None,
+    rumination: UploadFile | None = None,
+    temperature: UploadFile | None = None,
+):
+    """STUB: ignores file contents, only records which sensor files came."""
+    sources = {
+        "accelerometer": await is_uploaded(accelerometer),
+        "rumination": await is_uploaded(rumination),
+        "temperature": await is_uploaded(temperature),
+    }
+    if not any(sources.values()):
+        raise HTTPException(status_code=422, detail="Upload at least one sensor file")
+    set_sources(sources)
+    return AnalysisResult(sources=Sources(**sources), predictions=ranked(TEST_COWS))
+
+
 @app.get("/cows/{cow_id}/history", response_model=list[Measurement])
 def cow_history(cow_id: str, days: int = Query(7, ge=2, le=60)):
-    cow = latest.get(cow_id)
+    cow = next((c for c in TEST_COWS if c.cow_id == cow_id), None)
     if cow is None:
-        raise HTTPException(status_code=404, detail="Unknown cow_id, upload data first")
-    return make_history(cow, days)
+        raise HTTPException(status_code=404, detail="Unknown cow_id")
+    return make_history(cow, last_sources, days)
