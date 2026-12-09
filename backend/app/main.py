@@ -1,6 +1,13 @@
 import csv
 import io
 
+from fastapi.responses import Response
+from app import store
+from app.merge_files import merge_files
+    
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
+
 from fastapi import FastAPI, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -17,7 +24,11 @@ from app.schemas import (
 from app.store import last_sources, set_sources
 from app.test_data import TEST_COWS
 
-app = FastAPI(title="Mastitis Detector")
+app = FastAPI(
+    title="Mastitis Detector",
+    version="0.1.0",
+    docs_url=None,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,11 +40,6 @@ app.add_middleware(
 
 def ranked(cows: list[CowData]) -> list[Prediction]:
     return sorted(predict(cows), key=lambda p: p.probability, reverse=True)
-
-
-async def is_uploaded(f: UploadFile | None) -> bool:
-    return f is not None and len(await f.read()) > 0
-
 
 @app.get("/health")
 def health():
@@ -56,26 +62,106 @@ async def predict_csv(file: UploadFile):
 
 
 @app.post("/analyze", response_model=AnalysisResult)
-async def analyze(
-    accelerometer: UploadFile | None = None,
-    rumination: UploadFile | None = None,
-    temperature: UploadFile | None = None,
+def analyze(
+    accelerometer: UploadFile,
+    rumination: UploadFile,
+    temperature: UploadFile,
 ):
-    """STUB: ignores file contents, only records which sensor files came."""
+    df = merge_files(accelerometer, rumination, temperature)
+    
+    df = df.rename(columns={
+        "activity_counts": "activity",
+        "rumination_min": "rumination",
+        "temperature_c": "temperature"
+    })
+
+    cows = [CowData(**row) for row in df.to_dict("records")]
+
+    output = io.BytesIO()
+    df.to_excel(output, index=False)
+
     sources = {
-        "accelerometer": await is_uploaded(accelerometer),
-        "rumination": await is_uploaded(rumination),
-        "temperature": await is_uploaded(temperature),
+        "accelerometer": True,
+        "rumination": True,
+        "temperature": True,
     }
-    if not any(sources.values()):
-        raise HTTPException(status_code=422, detail="Upload at least one sensor file")
+
+    predictions = ranked(cows)
+    store.set_analysis(cows, output.getvalue())
     set_sources(sources)
-    return AnalysisResult(sources=Sources(**sources), predictions=ranked(TEST_COWS))
+
+    return AnalysisResult(
+        sources=Sources(**sources),
+        predictions=predictions,
+    )
+
+@app.get(
+    "/merged.xlsx",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                    "schema": {
+                        "type": "string",
+                        "format": "binary",
+                    }
+                }
+            }
+        }
+    },
+)
+def download_merged():
+    analysis = store.last_analysis
+
+    if analysis is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No merged file"
+        )
+
+    return Response(
+        content=analysis[1],
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": "attachment; filename=merged.xlsx"
+        },
+    )
+
 
 
 @app.get("/cows/{cow_id}/history", response_model=list[Measurement])
 def cow_history(cow_id: str, days: int = Query(7, ge=2, le=60)):
-    cow = next((c for c in TEST_COWS if c.cow_id == cow_id), None)
+    analysis = store.last_analysis
+    cows = TEST_COWS if analysis is None else analysis[0]
+
+    cow = next((c for c in cows if c.cow_id == cow_id), None)
+
     if cow is None:
         raise HTTPException(status_code=404, detail="Unknown cow_id")
+
     return make_history(cow, last_sources, days)
+
+
+@app.get("/docs", include_in_schema=False)
+def custom_docs():
+    html = get_swagger_ui_html(
+        openapi_url=app.openapi_url,
+        title="Mastitis Detector",
+    )
+
+    custom_css = """
+    <style>
+        .swagger-ui .info .title small,
+        .swagger-ui .info .title span,
+        .swagger-ui .info a {
+            display: none !important;
+        }
+    </style>
+    """
+
+    content = html.body.decode("utf-8").replace(
+        "</head>",
+        custom_css + "</head>",
+    )
+    return HTMLResponse(content=content)
