@@ -19,9 +19,15 @@ from app.test_data import TEST_COWS
 
 app = FastAPI(title="Mastitis Detector")
 
+origins = [
+    "http://localhost:5173",  # из README сайт открывается на 5173
+    "http://localhost:5174",  # на случай, если порт занят и Vite взял следующий
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
