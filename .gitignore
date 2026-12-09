@@ -9,7 +9,6 @@ __pycache__/
 *.pyc
 .env
 *.pkl
-backend/app/ml/dataset.csv
 
 # Node
 node_modules/
