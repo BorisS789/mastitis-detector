@@ -68,6 +68,12 @@ def analyze(
     temperature: UploadFile,
 ):
     df = merge_files(accelerometer, rumination, temperature)
+    
+    df = df.rename(columns={
+        "activity_counts": "activity",
+        "rumination_min": "rumination",
+        "temperature_c": "temperature"
+    })
 
     cows = [CowData(**row) for row in df.to_dict("records")]
 

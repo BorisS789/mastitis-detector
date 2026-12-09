@@ -5,7 +5,7 @@ import pandas as pd
 from fastapi import HTTPException, UploadFile
 
 
-def read_table(file: UploadFile, column: str) -> pd.DataFrame:
+def read_table(file: UploadFile, source_column: str, target_column: str) -> pd.DataFrame:
     try:
         ext = Path(file.filename or "").suffix.lower()
 
@@ -20,25 +20,29 @@ def read_table(file: UploadFile, column: str) -> pd.DataFrame:
         else:
             raise ValueError("Expected .xlsx or .csv")
 
-        df = df[["cow_id", column]].copy()
+        # Берем колонку из файла (source_column) и переименовываем в target_column
+        df = df[["cow_id", source_column]].copy()
+        df = df.rename(columns={source_column: target_column})
+        
         df["cow_id"] = df["cow_id"].str.strip()
 
         if df.empty or df["cow_id"].eq("").any():
             raise ValueError("Empty table or cow_id")
 
-        if df["cow_id"].duplicated().any():
-            raise ValueError("Duplicate cow_id")
+                # Убираем проверку на дубликаты
+        df[target_column] = pd.to_numeric(df[target_column], errors="raise")
 
-        df[column] = pd.to_numeric(df[column], errors="raise")
-
-        if not df[column].map(math.isfinite).all():
+        if not df[target_column].map(math.isfinite).all():
             raise ValueError("Invalid measurement")
+
+        # Группируем по корове и берем среднее значение
+        df = df.groupby("cow_id", as_index=False)[target_column].mean()
 
         return df
 
     except Exception as e:
         raise HTTPException(
-            status_code=422, detail=f"{column}: {e}"
+            status_code=422, detail=f"{target_column}: {e}"
         ) from e
 
 
@@ -47,9 +51,9 @@ def merge_files(
     rumination: UploadFile,
     temperature: UploadFile,
 ) -> pd.DataFrame:
-    a = read_table(activity, "activity")
-    r = read_table(rumination, "rumination")
-    t = read_table(temperature, "temperature")
+    a = read_table(activity, "activity_counts", "activity")
+    r = read_table(rumination, "rumination_min", "rumination")
+    t = read_table(temperature, "temperature_c", "temperature")
 
     if (
         set(a["cow_id"]) != set(r["cow_id"])
