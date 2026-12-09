@@ -81,10 +81,6 @@ export default function App() {
                 </button>
             </div>
 
-            <button onClick={handleSubmit} disabled={!hasFiles || loading}>
-                {loading ? "Анализ..." : "Проанализировать"}
-            </button>
-
             {error && <div className="error">{error}</div>}
 
             {sources && (
